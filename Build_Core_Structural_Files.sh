@@ -1,0 +1,1 @@
+touch backend/requirements.txt backend/app/main.py frontend/index.html

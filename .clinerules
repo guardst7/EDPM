@@ -1,0 +1,13 @@
+# EDPM AI Agent Operational Rules
+
+## Environment Assumptions
+- The development machine and target hosting environment run Linux Mint.
+- All Python execution must favor native asynchronous implementations (FastAPI, asyncpg, aiomysql).
+
+## Coding Standards
+- Write clean, fully documented code. Do not use placeholders, comments like `# TODO`, or truncated code blocks.
+- Wrap all Microsoft SQL Server connections with a context manager that strictly enforces: `SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;` immediately upon opening.
+
+## Safety & Git
+- Never execute commands with 'auto-approve' flags on production-reaching systems.
+- Before running any massive multi-file refactor or executing a test suite that writes to the filesystem, verify with the user that they are on a dedicated Git branch.

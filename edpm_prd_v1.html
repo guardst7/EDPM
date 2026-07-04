@@ -1,0 +1,411 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Enterprise Database Performance Monitor (EDPM) - PRD</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 20mm 15mm;
+            @bottom-right {
+                content: "Page " counter(page) " of " counter(pages);
+                font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+                font-size: 8pt;
+                color: #718096;
+            }
+            @bottom-left {
+                content: "Enterprise Database Performance Monitor (EDPM) - PRD";
+                font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+                font-size: 8pt;
+                color: #718096;
+            }
+        }
+        
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            font-size: 10pt;
+            line-height: 1.6;
+            color: #2d3748;
+            margin: 0;
+            padding: 0;
+        }
+
+        h1, h2, h3, h4 {
+            color: #1a365d;
+            font-weight: 700;
+            page-break-after: avoid;
+        }
+
+        h1 {
+            font-size: 22pt;
+            border-bottom: 2px solid #2b6cb0;
+            padding-bottom: 8px;
+            margin-top: 0;
+            margin-bottom: 20px;
+        }
+
+        h2 {
+            font-size: 14pt;
+            border-left: 4px solid #2b6cb0;
+            padding-left: 8px;
+            margin-top: 25px;
+            margin-bottom: 12px;
+        }
+
+        h3 {
+            font-size: 11pt;
+            margin-top: 15px;
+            margin-bottom: 8px;
+            color: #2c5282;
+        }
+
+        p {
+            margin-top: 0;
+            margin-bottom: 10px;
+            text-align: justify;
+        }
+
+        ul, ol {
+            margin-top: 0;
+            margin-bottom: 15px;
+            padding-left: 20px;
+        }
+
+        li {
+            margin-bottom: 4px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            margin-bottom: 15px;
+            page-break-inside: avoid;
+        }
+
+        th {
+            background-color: #2b6cb0;
+            color: #ffffff;
+            font-weight: bold;
+            text-align: left;
+            padding: 8px;
+            font-size: 9.5pt;
+            border: 1px solid #2b6cb0;
+        }
+
+        td {
+            padding: 8px;
+            border: 1px solid #e2e8f0;
+            font-size: 9pt;
+            vertical-align: top;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f7fafc;
+        }
+
+        code {
+            font-family: 'Courier New', Courier, monospace;
+            background-color: #edf2f7;
+            padding: 2px 4px;
+            border-radius: 3px;
+            font-size: 9pt;
+        }
+
+        pre {
+            font-family: 'Courier New', Courier, monospace;
+            background-color: #edf2f7;
+            padding: 12px;
+            border-radius: 4px;
+            border-left: 3px solid #4a5568;
+            font-size: 8.5pt;
+            overflow: hidden;
+            margin-top: 10px;
+            margin-bottom: 15px;
+            white-space: pre-wrap;
+            page-break-inside: avoid;
+        }
+
+        .meta-box {
+            background-color: #ebf8ff;
+            border: 1px solid #bee3f8;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 25px;
+        }
+
+        .meta-box table {
+            margin: 0;
+            page-break-inside: auto;
+        }
+
+        .meta-box td {
+            border: none;
+            padding: 4px 8px;
+            background: none !important;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 6px;
+            background-color: #e2e8f0;
+            border-radius: 4px;
+            font-size: 8pt;
+            font-weight: bold;
+            color: #4a5568;
+        }
+
+        .badge-tier1 { background-color: #fed7d7; color: #9b2c2c; }
+        .badge-tier2 { background-color: #feebc8; color: #9c4221; }
+        .badge-tier3 { background-color: #c6f6d5; color: #22543d; }
+    </style>
+</head>
+<body>
+
+    <h1>Product Requirement &amp; Build Document</h1>
+    
+    <div class="meta-box">
+        <table>
+            <tr>
+                <td style="width: 15%; font-weight: bold; color: #2b6cb0;">Project Name:</td>
+                <td style="width: 35%;">Enterprise Database Performance Monitor (EDPM)</td>
+                <td style="width: 15%; font-weight: bold; color: #2b6cb0;">Target Audience:</td>
+                <td style="width: 35%;">Database Administrators (DBAs)</td>
+            </tr>
+            <tr>
+                <td style="font-weight: bold; color: #2b6cb0;">Architecture:</td>
+                <td>Decoupled REST API + SPA Frontend</td>
+                <td style="font-weight: bold; color: #2b6cb0;">Data Strategy:</td>
+                <td>Flat File Storage (JSON Lines / CSV)</td>
+            </tr>
+        </table>
+    </div>
+
+    <h2>1. Architectural &amp; Design Overview</h2>
+    <p>The Enterprise Database Performance Monitor (EDPM) is an agentless, multi-tenant system built to provide exhaustive visibility into Microsoft SQL Server, MySQL, and PostgreSQL instances. Inspired by industry standards like SolarWinds Database Performance Analyzer (DPA) and Redgate SQL Monitor, EDPM prioritizes cross-platform architectural standardization, ultra-low resource footprints, and absolute operational isolation between production instances.</p>
+    
+    <h3>1.1 Technology Stack &amp; Constraints</h3>
+    <ul>
+        <li><strong>Backend Environment:</strong> Python 3.x using the <code>FastAPI</code> framework. The implementation must favor stateless design paradigms, leveraging asynchronous connection pools and tasks to isolate connection lifecycles.</li>
+        <li><strong>Frontend Framework:</strong> Strict dependency constraints mandate a Single Page Application (SPA) driven strictly by structural <strong>HTML5</strong>, native semantic <strong>CSS3</strong>, and modern <strong>Vanilla JavaScript (ES6+)</strong>. Third-party UI frameworks are disallowed.</li>
+        <li><strong>Data Visualization Layer:</strong> Engine telemetry, layout graphs, and operational metrics are visualized on the frontend utilizing <strong>Chart.js</strong> loaded securely via CDN.</li>
+        <li><strong>Telemetry Persistent Storage:</strong> To eliminate circular database system dependencies, data logging leverages decoupled text storage. Telemetry packets are appended to localized <strong>JSON Lines (<code>.jsonl</code>)</strong> or structured <strong>CSV</strong> flat files, maintaining one rolling file channel per designated connection profile per calendar day.</li>
+    </ul>
+
+    <h2>2. Engine-Specific Telemetry &amp; Collector Frameworks</h2>
+    <p>The polling collector requires specialized, platform-native metadata acquisition hooks. The core implementation strategy isolates cross-database mechanics behind independent collection drivers.</p>
+
+    <h3>2.1 Microsoft SQL Server Monitoring Engine</h3>
+    <p>SQL Server collection focuses intensely on resource exhaustion bottlenecks, Dynamic Management Views (DMVs), and internal engine memory safety parameters.</p>
+    <ul>
+        <li><strong>Instance Lifecycle Inventory:</strong> Track core configuration variables via <code>SERVERPROPERTY</code> blocks including SQL Server Edition, Product Version (e.g., <code>@@VERSION</code>), Product Update Level (RTM, SP, Cumulative Updates), and Host OS characteristics.</li>
+        <li><strong>Physical Storage Profile &amp; Database File Geometry:</strong> Scrape localized metadata from <code>sys.master_files</code> and <code>sys.database_files</code> to determine storage growth patterns across primary data containers (<code>.mdf</code> / <code>.ndf</code>) versus transaction log sequences (<code>.ldf</code>), documenting physical mapping paths, allocations, and underlying free spaces.</li>
+        <li><strong>Log Reuse Waiting Status:</strong> Extract operational states explaining why a transaction log is constrained from truncation or reduction boundaries via <code>log_reuse_wait_desc</code> within <code>sys.databases</code> (e.g., tracking <code>LOG_BACKUP</code>, <code>ACTIVE_TRANSACTION</code>, <code>REPLICATION</code> dependencies).</li>
+        <li><strong>Disaster Recovery Checkpoints:</strong> Query the <code>msdb.dbo.backupset</code> configuration catalogs to register explicit completion stamps for the latest <strong>Full Backups</strong> and <strong>Transaction Log Backups</strong> across every active database container, highlighting exposures where instances in <code>FULL</code> recovery modes are missing log backups.</li>
+        <li><strong>Memory Pressure Metrics:</strong> Measure the active Page Life Expectancy (PLE) counter and the Buffer Cache Hit Ratio to evaluate memory persistence thresholds.</li>
+    </ul>
+
+    <h3>2.2 MySQL Performance Monitoring Engine</h3>
+    <p>The MySQL driver evaluates engine behavior, memory management blocks, and execution queues via global system status properties.</p>
+    <ul>
+        <li><strong>InnoDB Buffer Pool Profile:</strong> Extract the current InnoDB Buffer Pool Cache Hit Ratio to isolate execution dependencies pulling raw data records directly from persistent storage disks versus RAM arrays.</li>
+        <li><strong>Slow Execution Interception:</strong> Track the accumulated velocity of the <code>Slow_queries</code> operational system parameter mapped via <code>SHOW GLOBAL STATUS</code> commands.</li>
+        <li><strong>Throughput Mechanics:</strong> Log operational statement velocity benchmarks by evaluating granular counter metrics for <code>Com_select</code>, <code>Com_insert</code>, <code>Com_update</code>, and <code>Com_delete</code> markers over specific time ranges.</li>
+        <li><strong>InnoDB Concurrency Locking:</strong> Track transactional blockades and deadlocks using the <code>Innodb_row_lock_waits</code> global counters.</li>
+    </ul>
+
+    <h3>2.3 PostgreSQL Metrics Collection Engine</h3>
+    <p>The PostgreSQL telemetry processor interfaces with system statistics views to track cache efficiency and transactional hygiene.</p>
+    <ul>
+        <li><strong>Shared Buffer Cache Efficiency:</strong> Calculate memory performance ratios by evaluating disk blocks read versus disk blocks hit from internal shared memory buffers.</li>
+        <li><strong>Session Status Classification:</strong> Isolate running queries against prolonged allocations stuck in <code>idle in transaction</code> states via structural loops over the <code>pg_stat_activity</code> engine view.</li>
+        <li><strong>Tuple Activity Index:</strong> Map physical tuple mutations across database tables by logging structural counts of tuples inserted, updated, deleted, and fetched.</li>
+        <li><strong>Autovacuum Maintenance Windows:</strong> Track accumulation indexes for dead tuples requiring systemic autovacuum intervention to protect against transaction ID wraparound risks.</li>
+    </ul>
+
+    <h2>3. Operational Activity Monitor Telemetry</h2>
+    <p>EDPM captures, parses, and logs active running server workloads to replicate the operational visibility of SSMS Activity Monitor while adding persistent historical lookbacks.</p>
+
+    <h3>3.1 Persistent Execution Profiling (Expensive Queries)</h3>
+    <p>The collector engine evaluates high-impact SQL statements by polling system metadata counters (such as <code>sys.dm_exec_query_stats</code> on SQL Server targets) on an extended interval cycle (e.g., 5-minute ticks). The collection logic must isolate execution frequency, cumulative CPU workload duration, and cumulative physical and logical storage inputs/outputs.</p>
+    <p>Query statement definitions are parsed out utilizing handle lookups (e.g., <code>sys.dm_exec_sql_text</code>) and routed to a dedicated historical storage file named <code>{YYYY-MM-DD}_expensive_queries.jsonl</code>. The front-end view consumes this resource to plot a retrospective Top-10 Costly Query dashboard across arbitrary timeline boundaries.</p>
+
+    <h3>3.2 Resource Waiting Analysis</h3>
+    <p>The system tracks engine performance dependencies by evaluating systemic wait states over time. On SQL Server connections, it tracks deltas within the <code>sys.dm_os_wait_stats</code> counters between collection cycles. High-granularity system wait types must be logically structured into standardized operational categories:</p>
+    
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 30%;">Wait Category</th>
+                <th style="width: 40%;">Underlying Engine Identifiers</th>
+                <th style="width: 30%;">Primary Troubleshooting Focus</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><strong>Storage I/O</strong></td>
+                <td><code>PAGEIOLATCH_SH</code>, <code>PAGEIOLATCH_EX</code>, <code>WRITELOG</code></td>
+                <td>Disk subsystem latency and storage bottlenecks.</td>
+            </tr>
+            <tr>
+                <td><strong>Locking &amp; Concurrency</strong></td>
+                <td><code>LCK_M_X</code>, <code>LCK_M_U</code>, <code>LCK_M_S</code></td>
+                <td>Blocking queries and application design friction.</td>
+            </tr>
+            <tr>
+                <td><strong>Network Telemetry</strong></td>
+                <td><code>ASYNC_NETWORK_IO</code></td>
+                <td>Client application consumption lag or throughput limits.</td>
+            </tr>
+            <tr>
+                <td><strong>Compute CPU</strong></td>
+                <td><code>SOS_SCHEDULER_YIELD</code>, <code>CXPACKET</code></td>
+                <td>Processor starvation or parallel execution saturation.</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h3>3.3 Active Session &amp; Blocking Chain Discovery</h3>
+    <p>To inspect active connection configurations without degrading target host environments, session analysis splits across two distinct architectural ingestion funnels:</p>
+    <ol>
+        <li><strong>Live Interface Inspection:</strong> On-demand retrieval routines poll active thread states (such as <code>sys.dm_exec_requests</code> cross-referenced with <code>sys.dm_exec_sessions</code>) strictly when an administrator enters the interactive UI session console. This fetches live Session IDs (SPIDs), host origins, application contexts, and current query processing states.</li>
+        <li><strong>Head Blocker Detection Logic:</strong> If an active connection reveals a non-zero dependency indicator (<code>blocking_session_id != 0</code>), the API engine evaluates the hierarchy recursive stack to discover the primary "Head Blocker" root thread. If blocking persistency stretches beyond consecutive polling loops, the specific blocking event tree metadata is written to the historical metric stream. Idle, non-blocking connection threads are skipped to eliminate storage bloat.</li>
+    </ol>
+
+    <h2>4. Multi-Instance Management &amp; Production Guardrails</h2>
+    <p>The application engine enforces absolute non-blocking behaviors to guarantee a safety barrier on high-throughput corporate database infrastructure, aiming for less than 1% resource overhead on monitored targets.</p>
+
+    <h3>4.1 Concurrent Collection Pipeline</h3>
+    <p>The Python API backend implements the Worker Pool Pattern utilizing an asynchronous execution scheduler (e.g., <code>APScheduler</code> inside an <code>asyncio</code> core loop). Each monitored profile acts as an isolated background task loop. Connection pool degradation, authentication drops, or timeouts on a target instance must never delay or destabilize collection threads tracking alternate targets.</p>
+
+    <h3>4.2 Tiered Variable Polling Matrix</h3>
+    <p>To optimize execution overhead, performance tracking queries are categorized into three independent collection intervals, configurable per database server profile:</p>
+
+    <p><strong><span class="badge badge-tier1">Tier 1</span> Quick-Poll Connection Loop (Fast — Default: 10s - 30s)</strong><br/>
+    Executes raw connection verifications, active connection tallies, and live transaction thread calculations. These quick operations pull basic metadata parameters from engine memory counters with $O(1)$ complexity, imposing zero disk I/O penalties.</p>
+
+    <p><strong><span class="badge badge-tier2">Tier 2</span> Telemetry Loop (Medium — Default: 60s - 300s)</strong><br/>
+    Extracts delta metrics from cache systems, page lifecycle tracking statistics, active wait conditions, and internal memory buffer pools. This routine extracts data from memory-cached system status tables without table locks.</p>
+
+    <p><strong><span class="badge badge-tier3">Tier 3</span> Inventory &amp; Metadata Loop (Slow — Default: 1 Hour - 24 Hours)</strong><br/>
+    Executes heavy historical evaluations including full backup audits, database schema updates, patch registry assessments, and physical data and log file geometry verification. Restricting these analytical runs to extended intervals eliminates the risk of memory buffer flushes or read contention locks on high-transaction tables.</p>
+
+    <h3>4.3 Isolation Boundaries &amp; Execution Timeouts</h3>
+    <ul>
+        <li><strong>Uncommitted Transaction Isolation:</strong> Every collection query hitting a Microsoft SQL Server target instance must append <code>SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;</code> or utilize specific <code>WITH (NOLOCK)</code> hints. This ensures the monitoring layer avoids generating read locks or competing for resources in active production application locks.</li>
+        <li><strong>Enforced Query Isolation Timeouts:</strong> Database driver execution interfaces must explicitly specify a strict timeout threshold ($\le 3$ seconds). If a target instance undergoes extreme operational saturation and cannot clear an internal metadata query within this window, the monitoring client drops the collection session, records a timeout failure state, and frees up database connection allocations.</li>
+    </ul>
+
+    <h2>5. Flat-File Storage Engine &amp; Automated Purging Worker</h2>
+    <p>Telemetry metrics are routed to a structured file hierarchy on the backend host machine, avoiding the dependencies of a secondary local database engine.</p>
+
+    <h3>5.1 Structured Telemetry File Hierarchy</h3>
+    <p>Ingested performance metrics are written to dedicated directories isolated by target connection identifier profiles. Filenames utilize strict calendar stamps to simplify purging workflows:</p>
+    <pre>/data/metrics/{profile_id}/{YYYY-MM-DD}_metrics.csv
+/data/metrics/{profile_id}/{YYYY-MM-DD}_expensive_queries.jsonl</pre>
+
+    <h3>5.2 Automated Retention Purge Worker</h3>
+    <p>An isolated background daemon task must be integrated directly into the FastAPI framework initialization lifecycle. This daemon is scheduled to run a directory clean-up sweep precisely once every 24 hours.</p>
+    <ul>
+        <li>The process evaluates a global environment flag configuration: <code>RETENTION_DAYS</code> (Default setting: <code>30</code> days).</li>
+        <li>The worker recursively parses the <code>/data/metrics/</code> file path tree.</li>
+        <li>It analyzes file name structural date indicators or filesystem creation creation markers. Any file where the age exceeds the specified retention threshold is systematically unlinked from storage to protect disk space.</li>
+    </ul>
+
+    <h2>6. Backend REST API Architecture (Endpoints)</h2>
+    <p>The FastAPI backend layer is entirely stateless, exposing clear RESTful routing abstractions to facilitate integration with decoupled frontend applications.</p>
+
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 15%;">Method</th>
+                <th style="width: 35%;">Endpoint Route</th>
+                <th style="width: 20%;">Payload Request Context</th>
+                <th style="width: 30%;">API Response Output Structure</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>GET</code></td>
+                <td><code>/api/v1/profiles</code></td>
+                <td>None</td>
+                <td>Returns a list of all registered target database servers (Host, Port, Engine Type, Status). Encrypted passwords are omitted.</td>
+            </tr>
+            <tr>
+                <td><code>POST</code></td>
+                <td><code>/api/v1/profiles</code></td>
+                <td>Profile JSON Model</td>
+                <td>Registers a target configuration or updates an existing instance profile. Verifies connection parameters before persisting config.</td>
+            </tr>
+            <tr>
+                <td><code>GET</code></td>
+                <td><code>/api/v1/metrics/live/{profile_id}</code></td>
+                <td>None</td>
+                <td>Triggers a real-time, lightweight snapshot query on the target DB. Returns current counters for dials and gauges.</td>
+            </tr>
+            <tr>
+                <td><code>GET</code></td>
+                <td><code>/api/v1/metrics/historical/{profile_id}</code></td>
+                <td>Query params: <code>?start=&amp;end=</code></td>
+                <td>Reads from historical file streams matching requested time boundaries, returning formatted structures optimized for Chart.js parsing.</td>
+            </tr>
+            <tr>
+                <td><code>GET</code></td>
+                <td><code>/api/v1/metrics/live/{profile_id}/sessions</code></td>
+                <td>None</td>
+                <td>Fetches current active sessions and blocking trees. Queries are executed live and directly over the instance driver link.</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2>7. Automated Testing Requirements</h2>
+    <p>The implementation must provide a standalone automated test infrastructure utilizing the <code>pytest</code> testing engine, operating independently of the frontend user interface layers.</p>
+    
+    <h3>7.1 Target Connection Mocking Constraints</h3>
+    <p>Test sequences must never attempt connections to real database instances. The testing harness must construct comprehensive mocking structures using <code>unittest.mock</code> or specialized driver mock extensions to replicate query outputs for SQL Server, MySQL, and PostgreSQL systems. Tests must remain stable and deterministic regardless of actual target engine availability.</p>
+
+    <h3>7.2 API Interface Verification Boundary</h3>
+    <ul>
+        <li><strong>Request/Response Contract Validation:</strong> Enforce strict validation checks tracking API responses across expected boundary states, confirming <code>200 OK</code> payloads on valid configurations and <code>422 Unprocessable Entity</code> codes when malformed data payloads hit API ingest routes.</li>
+        <li><strong>Missing Target Resolution:</strong> Verify that requests querying missing, incorrect, or corrupted server identifiers appropriately generate clear <code>404 Not Found</code> error structures.</li>
+    </ul>
+
+    <h3>7.3 Maintenance Worker Validation Sequences</h3>
+    <p>Write explicit automated test scripts verifying the lifecycle logic of the Data Purge Maintenance Worker. The test framework must simulate directory storage trees containing mock telemetry files embedded with historical creation dates. The test confirms that the daemon safely isolates and purges out-of-bounds historical items while preserving files within the active retention window.</p>
+
+    <h2>8. Frontend Single Page Application Layout Blueprint</h2>
+    <p>The single-page user interface emphasizes operational dashboards optimized for data analysis, leveraging native browser capabilities and responsive styling elements.</p>
+
+    <h3>8.1 Layout Topology Overview</h3>
+    <p>The presentation space is split into a multi-column operational grid layout, utilizing dark-mode fallback elements to reduce eye strain in monitoring environments:</p>
+    <ul>
+        <li><strong>Global Fleet Status Navigation Sidebar:</strong> A fixed navigational column displaying all tracked servers. Active targets display a green connectivity status indicator. Threshold violations or connection drops flag a flashing Amber or Red notification status badge next to the server profile link.</li>
+        <li><strong>Target Context Workspace Header:</strong> The top dashboard content area highlights metadata for the selected server, highlighting instance information, version numbers, patch updates, instance uptime, and emergency visual counters flagging the expiration of the oldest backup.</li>
+        <li><strong>Unified Storage Engine Evaluation Panel:</strong> A structured widget workspace displaying two primary metric visualizations built via Chart.js:
+            <ol>
+                <li>A dual-line timeline chart plotting physical Data File allocations (<code>.mdf</code>/<code>.ndf</code>) against active Transaction Log (<code>.ldf</code>) sizing trends.</li>
+                <li>A horizontal status bar tracking the real-time distribution of <code>log_reuse_wait_desc</code> categories across all hosted databases.</li>
+            </ol>
+        </li>
+        <li><strong>Real-Time Activity Telemetry Matrix:</strong> A responsive grid of line charts displaying live telemetry updates. These visualizations stream live calculations for CPU utilization, memory pressure indicators, active connection volumes, and real-time wait states.</li>
+    </ul>
+
+    <h2>9. LLM Execution Directives</h2>
+    <p>When feeding this Product Requirement Document into an engineering LLM engine to generate the source code, append the following explicit directive block to guide its development process:</p>
+    
+    <pre>Act as an expert Python Backend Architect and professional Vanilla JavaScript Developer. Your task is to implement the EDPM system outlined in this specification document using a modular directory structure.
+
+Enforce the following structure:
+├── backend/
+│   ├── app/
+│   │   ├── main.py              # FastAPI initialization and REST routing layers
+│   │   ├── core/                # System configuration definitions and async background purgers
+│   │   ├── collectors/          # Engine drivers (mssql.py, mysql.py, postgres.py)
+│   └── tests/                   # Pytest scripts with robust mock database wrappers
+└── frontend/                    # Single Page Application assets (index.html, styles.css, app.js)
+
+Ensure all database connection handlers implement strict timeout parameters and explicitly use READ UNCOMMITTED isolation level flags where applicable. Write complete, production-grade logic blocks without placeholders or abbreviated code blocks.</pre>
+
+</body>
+</html>

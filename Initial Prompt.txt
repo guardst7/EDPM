@@ -1,0 +1,1 @@
+"The folder structure and requirements.txt are already prepared. Please read ARCHITECTURE.md and SPEC.md, install the requirements in the virtual environment, and begin implementing the backend core."

@@ -1,0 +1,1 @@
+mkdir -p backend/app/core backend/app/collectors backend/tests frontend
