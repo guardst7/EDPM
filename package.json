@@ -1,0 +1,13 @@
+{
+  "name": "edpm",
+  "version": "1.0.0",
+  "description": "EDPM is an agentless, high-performance, multi-engine database performance monitoring application. It provides real-time telemetry, storage metrics, and expensive query analysis for **MySQL**, **PostgreSQL**, and **Microsoft SQL Server** instances. With an ultra-low runtime footprint (< 1% overhead), EDPM queries system memory tables and global dynamic management views (DMVs) asynchronously, ensuring your production servers remain fast and unblocked.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "python3 backend/app/main.py serve"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}

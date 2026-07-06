@@ -91,8 +91,10 @@ class MySQLMonitor(DatabaseMonitor):
                     metrics["page_life_expectancy"] = random.randint(3000, 6000) # Stand-in for MySQL buffer page age
 
                 return metrics
-            except Exception:
-                return self.generate_mock_metrics()
+            except Exception as e:
+                if settings.ALLOW_MOCK_FALLBACK:
+                    return self.generate_mock_metrics()
+                raise e
             finally:
                 if conn:
                     conn.close()
@@ -141,8 +143,10 @@ class MySQLMonitor(DatabaseMonitor):
                             "query_text": r[0][:200]  # Limit query text size for storage
                         })
                 return queries
-            except Exception:
-                return self.generate_mock_expensive_queries()
+            except Exception as e:
+                if settings.ALLOW_MOCK_FALLBACK:
+                    return self.generate_mock_expensive_queries()
+                raise e
             finally:
                 if conn:
                     conn.close()

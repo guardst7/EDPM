@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     DEBUG_MODE: bool = True
     STORAGE_DIRECTORY: str = "./data/metrics"
     RETENTION_DAYS: int = 7
+    ALLOW_MOCK_FALLBACK: bool = False
     SECRET_KEY: str = "change_this_to_a_secure_random_string_in_production"
 
     @property

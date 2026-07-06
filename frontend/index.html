@@ -51,7 +51,7 @@
 
         function App() {
             const [profiles, setProfiles] = useState([]);
-            const [selectedProfileId, setSelectedProfileId] = useState('');
+            const [selectedProfileId, setSelectedProfileId] = useState("");
             const [latestMetrics, setLatestMetrics] = useState([]);
             const [historicalMetrics, setHistoricalMetrics] = useState([]);
             const [expensiveQueries, setExpensiveQueries] = useState([]);
@@ -59,7 +59,8 @@
             const [pollingInterval, setPollingInterval] = useState(5); // seconds
             const [isPolling, setIsPolling] = useState(true);
             const [isSyncing, setIsSyncing] = useState(false);
-            const [searchQuery, setSearchQuery] = useState('');
+            const [searchQuery, setSearchQuery] = useState("");
+            const [settings, setSettings] = useState({ allow_mock_fallback: false }); // New state for global settings
 
             const cpuChartRef = useRef(null);
             const connChartRef = useRef(null);
@@ -67,6 +68,21 @@
             const connChartInstance = useRef(null);
 
             const API_BASE = "http://127.0.0.1:8000/api";
+
+            // Fetch initial settings
+            useEffect(() => {
+                fetchSettings();
+            }, []);
+
+            const fetchSettings = async () => {
+                try {
+                    const res = await fetch(`${API_BASE}/settings`);
+                    const data = await res.json();
+                    setSettings(data);
+                } catch (err) {
+                    console.error("Error fetching settings:", err);
+                }
+            };
 
             // Fetch Profiles & Initial Metrics
             useEffect(() => {
@@ -332,15 +348,53 @@
                                                     </div>
                                                 </div>
                                                 <span class="flex h-2.5 w-2.5 relative">
-                                                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                                                    <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500"></span>
+                                                    <span class={`animate-ping absolute inline-flex h-full w-full rounded-full ${item.status === 'live' ? 'bg-green-400' : 'bg-red-400'} opacity-75`}></span>
+                                                    <span class={`relative inline-flex rounded-full h-2.5 w-2.5 ${item.status === 'live' ? 'bg-green-500' : 'bg-red-500'}`}></span>
                                                 </span>
-                                            </button>
-                                        );
-                                    })}
+                                                {item.status !== 'live' && item.status !== 'mock' && (
+                                                    <span class="ml-2 text-red-400 text-xs font-semibold">OFFLINE</span>
+                                                )}
+                                            </div>
+                                        </button>
+                                    );
+                                })}
                                 </div>
                             </div>
 
+                            {settings.allow_mock_fallback && (
+                                <div class="bg-yellow-900/20 text-yellow-400 p-3 rounded-lg flex items-center space-x-2 mt-4">
+                                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                                    <span class="text-sm">Demo Mode Active: Offline servers are currently falling back to simulated data.</span>
+                                </div>
+                            )}
+
+                            <div class="mt-6 bg-darkBgLight p-4 rounded-lg shadow-inner">
+                                <h3 class="text-sm font-bold text-gray-300 mb-3">Global Settings</h3>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-gray-400">Allow Mock Fallback:</span>
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" value="" class="sr-only peer" checked={settings.allow_mock_fallback} onChange={async (e) => {
+                                            const newAllowMockFallback = e.target.checked;
+                                            await fetch(`${API_BASE}/settings`, {
+                                                method: 'POST',
+                                                headers: { 'Content-Type': 'application/json' },
+                                                body: JSON.stringify({ allow_mock_fallback: newAllowMockFallback })
+                                            });
+                                            setSettings(prev => ({ ...prev, allow_mock_fallback: newAllowMockFallback }));
+                                        }}}>
+                                        <div class="w-11 h-6 bg-gray-600 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                                    </label>
+                                </div>
+
+                                <div class="mt-4 flex items-center justify-between">
+                                    <span class="text-gray-400">Polling Status:</span>
+                                    <span class={`font-semibold ${isPolling ? "text-green-400" : "text-red-400"}`}>{isPolling ? "ACTIVE" : "PAUSED"}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Storage Details (moved from above) */}
+                        <div class="lg:col-span-1 flex flex-col space-y-4 mt-6 lg:mt-0">
                             <div class="bg-darkCard border border-darkBorder rounded-xl p-4 text-xs space-y-2">
                                 <h4 class="font-bold text-gray-400 uppercase tracking-wider">Storage Details</h4>
                                 <div class="flex justify-between">
@@ -357,6 +411,8 @@
                                 </div>
                             </div>
                         </div>
+
+                        {/* Detail Dashboard Area */}
 
                         {/* Detail Dashboard Area */}
                         <div class="lg:col-span-3 space-y-6">
@@ -395,9 +451,18 @@
                                             </div>
                                         </div>
                                         <div class="mt-4 flex items-center space-x-1.5 text-xs text-gray-400">
-                                            <span class="inline-block w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
-                                            <span>Telemetry Live Fallback Active</span>
+                                            {currentMetrics.status === 'mock' && (
+                                        <div class="mt-4 flex items-center space-x-1.5 text-xs text-gray-400">
+                                            <span class="inline-block w-2 h-2 rounded-full bg-yellow-500 animate-pulse"></span>
+                                            <span>Telemetry Mock Data Active</span>
                                         </div>
+                                    )}
+                                    {currentMetrics.status === 'offline' && (
+                                        <div class="mt-4 flex items-center space-x-1.5 text-xs text-gray-400">
+                                            <span class="inline-block w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+                                            <span class="text-red-400 font-semibold">DATABASE OFFLINE</span>
+                                        </div>
+                                    )}
                                     </div>
 
                                     {/* Buffer Cache Hit Ratio Card */}

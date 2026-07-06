@@ -14,16 +14,18 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
 # Add backend to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from app.config import settings, DBProfile
-from app.collectors.base import DatabaseMonitor
-from app.collectors.mysql import MySQLMonitor
-from app.collectors.postgres import PostgresMonitor
-from app.collectors.mssql import SQLServerMonitor
-from app.core.database import (
+from backend.app.config import settings, DBProfile
+from backend.app.collectors.base import DatabaseMonitor
+from backend.app.collectors.mysql import MySQLMonitor
+from backend.app.collectors.postgres import PostgresMonitor
+from backend.app.collectors.mssql import SQLServerMonitor
+from backend.app.core.database import (
     async_init_db,
     async_save_metrics,
     async_save_expensive_queries,
@@ -81,7 +83,12 @@ async def monitor_single(monitor: DatabaseMonitor) -> Dict[str, Any]:
         is_reachable = await asyncio.wait_for(monitor.ping(), timeout=2.0)
         
         if not is_reachable:
-            result["status"] = "mock"
+            if settings.ALLOW_MOCK_FALLBACK:
+                result["status"] = "mock"
+            else:
+                result["status"] = "offline"
+                result["error"] = "Database server is unreachable"
+                return result
         else:
             result["status"] = "live"
         
@@ -98,8 +105,21 @@ async def monitor_single(monitor: DatabaseMonitor) -> Dict[str, Any]:
         logger.error(error_msg)
         result["status"] = "error"
         result["error"] = error_msg
-        result["metrics"] = monitor.generate_mock_metrics()
-        result["expensive_queries"] = monitor.generate_mock_expensive_queries()
+        
+        if settings.ALLOW_MOCK_FALLBACK:
+            result["status"] = "error"
+            result["metrics"] = monitor.generate_mock_metrics()
+            result["expensive_queries"] = monitor.generate_mock_expensive_queries()
+        else:
+            result["status"] = "offline"
+            result["metrics"] = {
+                "cpu_utilization": 0.0,
+                "memory_pct": 0.0,
+                "active_connections": 0,
+                "buffer_cache_hit_ratio": 0.0,
+                "page_life_expectancy": 0
+            }
+            result["expensive_queries"] = []
     except Exception as e:
         error_msg = f"Error monitoring '{monitor.profile.id}': {str(e)}"
         logger.error(error_msg, exc_info=True)
@@ -214,6 +234,25 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+class SettingsUpdate(BaseModel):
+    allow_mock_fallback: bool
+
+@app.get("/api/settings")
+async def get_system_settings():
+    """Retrieve current system settings."""
+    return {
+        "allow_mock_fallback": settings.ALLOW_MOCK_FALLBACK,
+        "debug_mode": settings.DEBUG_MODE,
+        "retention_days": settings.RETENTION_DAYS
+    }
+
+@app.post("/api/settings")
+async def update_system_settings(payload: SettingsUpdate):
+    """Dynamically modify runtime settings."""
+    settings.ALLOW_MOCK_FALLBACK = payload.allow_mock_fallback
+    return {"status": "success", "allow_mock_fallback": settings.ALLOW_MOCK_FALLBACK}
 
 
 @app.get("/api/profiles")

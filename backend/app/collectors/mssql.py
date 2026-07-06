@@ -169,8 +169,10 @@ class SQLServerMonitor(DatabaseMonitor):
                                 "query_text": r[0][:200].strip()  # Limit query text size
                             })
                 return queries
-            except Exception:
-                return self.generate_mock_expensive_queries()
+            except Exception as e:
+                if settings.ALLOW_MOCK_FALLBACK:
+                    return self.generate_mock_expensive_queries()
+                raise e
 
         return await asyncio.to_thread(_sync_collect_queries)
 

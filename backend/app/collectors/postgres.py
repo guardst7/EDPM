@@ -89,8 +89,10 @@ class PostgresMonitor(DatabaseMonitor):
                     metrics["page_life_expectancy"] = random.randint(3500, 7000) # Stand-in for PostgreSQL buffer retention age
 
                 return metrics
-            except Exception:
-                return self.generate_mock_metrics()
+            except Exception as e:
+                if settings.ALLOW_MOCK_FALLBACK:
+                    return self.generate_mock_metrics()
+                raise e
             finally:
                 if conn:
                     conn.close()
@@ -142,8 +144,10 @@ class PostgresMonitor(DatabaseMonitor):
                             "query_text": r[0][:200]  # Limit query text size
                         })
                 return queries
-            except Exception:
-                return self.generate_mock_expensive_queries()
+            except Exception as e:
+                if settings.ALLOW_MOCK_FALLBACK:
+                    return self.generate_mock_expensive_queries()
+                raise e
             finally:
                 if conn:
                     conn.close()
