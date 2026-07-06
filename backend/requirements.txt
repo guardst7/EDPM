@@ -5,5 +5,8 @@ pydantic-settings
 apscheduler
 asyncpg
 aiomysql
+pymysql
+psycopg2-binary
+pymssql
 pytest
 httpx

@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EDPM - Multi-Engine Database Monitor</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- React and ReactDOM UMD -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <!-- Babel for JSX compilation in browser -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #0b0f19;
+        }
+        .code-font {
+            font-family: 'JetBrains Mono', monospace;
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        darkBg: '#0b0f19',
+                        darkCard: '#151c2c',
+                        darkBorder: '#222f47',
+                        accentBlue: '#2563eb',
+                        accentGreen: '#10b981',
+                        accentYellow: '#f59e0b',
+                        accentRed: '#ef4444'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="text-gray-100 min-h-screen">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        function App() {
+            const [profiles, setProfiles] = useState([]);
+            const [selectedProfileId, setSelectedProfileId] = useState('');
+            const [latestMetrics, setLatestMetrics] = useState([]);
+            const [historicalMetrics, setHistoricalMetrics] = useState([]);
+            const [expensiveQueries, setExpensiveQueries] = useState([]);
+            const [loading, setLoading] = useState(true);
+            const [pollingInterval, setPollingInterval] = useState(5); // seconds
+            const [isPolling, setIsPolling] = useState(true);
+            const [isSyncing, setIsSyncing] = useState(false);
+            const [searchQuery, setSearchQuery] = useState('');
+
+            const cpuChartRef = useRef(null);
+            const connChartRef = useRef(null);
+            const cpuChartInstance = useRef(null);
+            const connChartInstance = useRef(null);
+
+            const API_BASE = "http://127.0.0.1:8000/api";
+
+            // Fetch Profiles & Initial Metrics
+            useEffect(() => {
+                fetchInitialData();
+            }, []);
+
+            // Polling Loop
+            useEffect(() => {
+                let intervalId;
+                if (isPolling) {
+                    intervalId = setInterval(() => {
+                        fetchLatestMetrics();
+                        if (selectedProfileId) {
+                            fetchHistoricalAndQueries(selectedProfileId);
+                        }
+                    }, pollingInterval * 1000);
+                }
+                return () => clearInterval(intervalId);
+            }, [isPolling, pollingInterval, selectedProfileId]);
+
+            // Load charts when historical data changes
+            useEffect(() => {
+                if (historicalMetrics.length > 0) {
+                    renderCharts();
+                }
+            }, [historicalMetrics]);
+
+            const fetchInitialData = async () => {
+                try {
+                    setLoading(true);
+                    const resProfiles = await fetch(`${API_BASE}/profiles`);
+                    const dataProfiles = await resProfiles.json();
+                    setProfiles(dataProfiles);
+                    
+                    if (dataProfiles.length > 0) {
+                        setSelectedProfileId(dataProfiles[0].id);
+                        await fetchHistoricalAndQueries(dataProfiles[0].id);
+                    }
+                    
+                    await fetchLatestMetrics();
+                } catch (err) {
+                    console.error("Error fetching initial data:", err);
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            const fetchLatestMetrics = async () => {
+                try {
+                    const res = await fetch(`${API_BASE}/metrics/latest`);
+                    const data = await res.json();
+                    setLatestMetrics(data);
+                } catch (err) {
+                    console.error("Error fetching latest metrics:", err);
+                }
+            };
+
+            const fetchHistoricalAndQueries = async (profileId) => {
+                try {
+                    const resHist = await fetch(`${API_BASE}/metrics/historical?profile_id=${profileId}&limit=30`);
+                    const dataHist = await resHist.json();
+                    setHistoricalMetrics(dataHist);
+
+                    const resQueries = await fetch(`${API_BASE}/queries/expensive?profile_id=${profileId}&limit=10`);
+                    const dataQueries = await resQueries.json();
+                    setExpensiveQueries(dataQueries);
+                } catch (err) {
+                    console.error("Error fetching historical/queries:", err);
+                }
+            };
+
+            const handleProfileSelect = (profileId) => {
+                setSelectedProfileId(profileId);
+                fetchHistoricalAndQueries(profileId);
+            };
+
+            const handleManualTrigger = async () => {
+                try {
+                    setIsSyncing(true);
+                    await fetch(`${API_BASE}/trigger-poll`, { method: 'POST' });
+                    await fetchLatestMetrics();
+                    if (selectedProfileId) {
+                        await fetchHistoricalAndQueries(selectedProfileId);
+                    }
+                } catch (err) {
+                    console.error("Error triggering manual poll:", err);
+                } finally {
+                    setIsSyncing(false);
+                }
+            };
+
+            const renderCharts = () => {
+                const labels = historicalMetrics.map(h => {
+                    const date = new Date(h.timestamp);
+                    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                });
+                
+                const cpuData = historicalMetrics.map(h => h.cpu_utilization);
+                const connData = historicalMetrics.map(h => h.active_connections);
+
+                // Destroy old CPU Chart
+                if (cpuChartInstance.current) {
+                    cpuChartInstance.current.destroy();
+                }
+
+                // Render New CPU Chart
+                if (cpuChartRef.current) {
+                    cpuChartInstance.current = new Chart(cpuChartRef.current.getContext('2d'), {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'CPU Utilization (%)',
+                                data: cpuData,
+                                borderColor: '#3b82f6',
+                                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                                borderWidth: 2,
+                                fill: true,
+                                tension: 0.3,
+                                pointRadius: 2
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { display: false } },
+                            scales: {
+                                y: { min: 0, max: 100, grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#9ca3af' } },
+                                x: { grid: { display: false }, ticks: { color: '#9ca3af', maxTicksLimit: 6 } }
+                            }
+                        }
+                    });
+                }
+
+                // Destroy old Connections Chart
+                if (connChartInstance.current) {
+                    connChartInstance.current.destroy();
+                }
+
+                // Render New Connections Chart
+                if (connChartRef.current) {
+                    connChartInstance.current = new Chart(connChartRef.current.getContext('2d'), {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'Active Connections',
+                                data: connData,
+                                borderColor: '#10b981',
+                                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                                borderWidth: 2,
+                                fill: true,
+                                tension: 0.3,
+                                pointRadius: 2
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { display: false } },
+                            scales: {
+                                y: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#9ca3af' } },
+                                x: { grid: { display: false }, ticks: { color: '#9ca3af', maxTicksLimit: 6 } }
+                            }
+                        }
+                    });
+                }
+            };
+
+            const currentMetrics = latestMetrics.find(m => m.profile.id === selectedProfileId);
+            const currentProfile = profiles.find(p => p.id === selectedProfileId);
+
+            const filteredQueries = expensiveQueries.filter(q => 
+                q.query_text.toLowerCase().includes(searchQuery.toLowerCase())
+            );
+
+            // Trigger Lucide icons replacing
+            useEffect(() => {
+                if (window.lucide) {
+                    window.lucide.createIcons();
+                }
+            });
+
+            return (
+                <div class="flex flex-col min-h-screen">
+                    {/* Header */}
+                    <header class="bg-darkCard border-b border-darkBorder py-4 px-6 flex items-center justify-between sticky top-0 z-40">
+                        <div class="flex items-center space-x-3">
+                            <div class="bg-blue-600 p-2 rounded-lg text-white">
+                                <i data-lucide="database" class="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <h1 class="text-xl font-bold tracking-tight text-white flex items-center space-x-2">
+                                    <span>EDPM</span>
+                                    <span class="text-xs bg-darkBorder text-blue-400 px-2.5 py-0.5 rounded-full font-semibold border border-blue-500/20">V1.0 - Active</span>
+                                </h1>
+                                <p class="text-xs text-gray-400">Multi-Engine Database Performance Monitor</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center space-x-4">
+                            {/* Polling Controller */}
+                            <div class="flex items-center space-x-2 bg-darkBg border border-darkBorder px-3 py-1.5 rounded-lg text-xs">
+                                <span class="text-gray-400">Poll:</span>
+                                <select 
+                                    value={pollingInterval} 
+                                    onChange={(e) => setPollingInterval(Number(e.target.value))}
+                                    class="bg-transparent border-none text-white focus:outline-none cursor-pointer font-semibold"
+                                >
+                                    <option value="5" class="bg-darkCard">Every 5s</option>
+                                    <option value="15" class="bg-darkCard">Every 15s</option>
+                                    <option value="30" class="bg-darkCard">Every 30s</option>
+                                    <option value="60" class="bg-darkCard">Every 1m</option>
+                                </select>
+                                <button 
+                                    onClick={() => setIsPolling(!isPolling)}
+                                    class={`p-1 rounded hover:bg-darkBorder text-xs ${isPolling ? 'text-green-400' : 'text-gray-400'}`}
+                                    title={isPolling ? "Pause Polling" : "Start Polling"}
+                                >
+                                    <i data-lucide={isPolling ? "pause" : "play"} class="w-4 h-4"></i>
+                                </button>
+                            </div>
+
+                            {/* Manual Refresh Trigger */}
+                            <button 
+                                onClick={handleManualTrigger}
+                                disabled={isSyncing}
+                                class="flex items-center space-x-2 bg-blue-600 hover:bg-blue-500 text-white font-medium py-1.5 px-4 rounded-lg text-xs transition duration-150 disabled:opacity-50"
+                            >
+                                <i data-lucide="rotate-cw" class={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`}></i>
+                                <span>{isSyncing ? "Syncing..." : "Sync Engines"}</span>
+                            </button>
+                        </div>
+                    </header>
+
+                    {/* Main Layout */}
+                    <main class="flex-1 max-w-7xl w-full mx-auto p-6 grid grid-cols-1 lg:grid-cols-4 gap-6">
+                        {/* Sidebar: Engine Profiles */}
+                        <div class="lg:col-span-1 flex flex-col space-y-4">
+                            <div class="bg-darkCard border border-darkBorder rounded-xl p-4">
+                                <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3">Database Engines</h3>
+                                <div class="space-y-2">
+                                    {latestMetrics.map((item) => {
+                                        const isSelected = item.profile.id === selectedProfileId;
+                                        const engine = item.profile.engine.toLowerCase();
+                                        const engineIcon = engine === 'mysql' ? '🐬' : engine === 'postgres' || engine === 'postgresql' ? '🐘' : '⚙️';
+                                        
+                                        return (
+                                            <button
+                                                key={item.profile.id}
+                                                onClick={() => handleProfileSelect(item.profile.id)}
+                                                class={`w-full flex items-center justify-between p-3 rounded-xl border text-left transition duration-150 ${
+                                                    isSelected 
+                                                    ? 'bg-blue-600/10 border-blue-500 text-white shadow-lg' 
+                                                    : 'bg-darkBg/50 border-darkBorder text-gray-300 hover:bg-darkBorder/50 hover:text-white'
+                                                }`}
+                                            >
+                                                <div class="flex items-center space-x-3">
+                                                    <span class="text-xl">{engineIcon}</span>
+                                                    <div>
+                                                        <h4 class="font-semibold text-xs text-ellipsis overflow-hidden">{item.profile.name}</h4>
+                                                        <span class="text-[10px] text-gray-400 font-mono">{item.profile.host}:{item.profile.port}</span>
+                                                    </div>
+                                                </div>
+                                                <span class="flex h-2.5 w-2.5 relative">
+                                                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                                                    <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500"></span>
+                                                </span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+
+                            <div class="bg-darkCard border border-darkBorder rounded-xl p-4 text-xs space-y-2">
+                                <h4 class="font-bold text-gray-400 uppercase tracking-wider">Storage Details</h4>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-400">Local Database:</span>
+                                    <span class="font-mono text-gray-200">edpm.db</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-400">Retention Period:</span>
+                                    <span class="font-mono text-gray-200">7 Days</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-400">Auto Purge:</span>
+                                    <span class="text-green-400 font-semibold">Enabled</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Detail Dashboard Area */}
+                        <div class="lg:col-span-3 space-y-6">
+                            {/* Summary Metrics Cards */}
+                            {currentMetrics && (
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    {/* CPU Card */}
+                                    <div class="bg-darkCard border border-darkBorder rounded-xl p-5 relative overflow-hidden">
+                                        <div class="flex justify-between items-start">
+                                            <div>
+                                                <p class="text-xs text-gray-400 font-semibold uppercase tracking-wider">Host CPU Utilization</p>
+                                                <h3 class="text-3xl font-extrabold text-white mt-1">
+                                                    {currentMetrics.metrics.cpu_utilization.toFixed(1)}%
+                                                </h3>
+                                            </div>
+                                            <div class="p-2.5 bg-blue-500/10 rounded-lg text-blue-400">
+                                                <i data-lucide="cpu" class="w-5 h-5"></i>
+                                            </div>
+                                        </div>
+                                        <div class="mt-4 bg-darkBg h-1.5 w-full rounded-full overflow-hidden">
+                                            <div class="bg-blue-500 h-full transition-all duration-500" style={{width: `${currentMetrics.metrics.cpu_utilization}%`}}></div>
+                                        </div>
+                                    </div>
+
+                                    {/* Active Connections Card */}
+                                    <div class="bg-darkCard border border-darkBorder rounded-xl p-5 relative overflow-hidden">
+                                        <div class="flex justify-between items-start">
+                                            <div>
+                                                <p class="text-xs text-gray-400 font-semibold uppercase tracking-wider">Active Connections</p>
+                                                <h3 class="text-3xl font-extrabold text-white mt-1">
+                                                    {currentMetrics.metrics.active_connections}
+                                                </h3>
+                                            </div>
+                                            <div class="p-2.5 bg-green-500/10 rounded-lg text-green-400">
+                                                <i data-lucide="users" class="w-5 h-5"></i>
+                                            </div>
+                                        </div>
+                                        <div class="mt-4 flex items-center space-x-1.5 text-xs text-gray-400">
+                                            <span class="inline-block w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+                                            <span>Telemetry Live Fallback Active</span>
+                                        </div>
+                                    </div>
+
+                                    {/* Buffer Cache Hit Ratio Card */}
+                                    <div class="bg-darkCard border border-darkBorder rounded-xl p-5 relative overflow-hidden">
+                                        <div class="flex justify-between items-start">
+                                            <div>
+                                                <p class="text-xs text-gray-400 font-semibold uppercase tracking-wider">Buffer cache hit ratio</p>
+                                                <h3 class="text-3xl font-extrabold text-white mt-1">
+                                                    {currentMetrics.metrics.buffer_cache_hit_ratio.toFixed(2)}%
+                                                </h3>
+                                            </div>
+                                            <div class="p-2.5 bg-yellow-500/10 rounded-lg text-yellow-400">
+                                                <i data-lucide="hard-drive" class="w-5 h-5"></i>
+                                            </div>
+                                        </div>
+                                        <div class="mt-4 text-xs text-gray-400 flex justify-between">
+                                            <span>Page Life Expectancy:</span>
+                                            <span class="font-mono text-yellow-400 font-bold">{currentMetrics.metrics.page_life_expectancy}s</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Telemetry Charts section */}
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div class="bg-darkCard border border-darkBorder rounded-xl p-5">
+                                    <h3 class="text-sm font-bold text-gray-300 mb-4 flex items-center space-x-2">
+                                        <i data-lucide="trending-up" class="w-4 h-4 text-blue-400"></i>
+                                        <span>CPU Trend (Last 30 cycles)</span>
+                                    </h3>
+                                    <div class="h-48">
+                                        <canvas ref={cpuChartRef}></canvas>
+                                    </div>
+                                </div>
+
+                                <div class="bg-darkCard border border-darkBorder rounded-xl p-5">
+                                    <h3 class="text-sm font-bold text-gray-300 mb-4 flex items-center space-x-2">
+                                        <i data-lucide="trending-up" class="w-4 h-4 text-green-400"></i>
+                                        <span>Active Connections Trend</span>
+                                    </h3>
+                                    <div class="h-48">
+                                        <canvas ref={connChartRef}></canvas>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Expensive Queries Table Card */}
+                            <div class="bg-darkCard border border-darkBorder rounded-xl overflow-hidden">
+                                <div class="p-5 border-b border-darkBorder flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                                    <div>
+                                        <h3 class="text-sm font-bold text-gray-300 flex items-center space-x-2">
+                                            <i data-lucide="zap" class="w-4 h-4 text-yellow-500"></i>
+                                            <span>Resource Intensive Queries (Captured DMVs)</span>
+                                        </h3>
+                                        <p class="text-xs text-gray-400">Queries taking most execution and CPU resources from the target engine</p>
+                                    </div>
+                                    <div class="relative w-full md:w-64">
+                                        <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3 top-2.5"></i>
+                                        <input 
+                                            type="text" 
+                                            placeholder="Search captured SQL..."
+                                            value={searchQuery}
+                                            onChange={(e) => setSearchQuery(e.target.value)}
+                                            class="w-full bg-darkBg border border-darkBorder text-gray-200 pl-9 pr-4 py-1.5 rounded-lg text-xs focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left border-collapse">
+                                        <thead>
+                                            <tr class="bg-darkBg/60 text-[10px] uppercase text-gray-400 tracking-wider border-b border-darkBorder">
+                                                <th class="py-3 px-4 font-bold">Query / SQL statement text</th>
+                                                <th class="py-3 px-4 text-right font-bold">Executions</th>
+                                                <th class="py-3 px-4 text-right font-bold">CPU Time</th>
+                                                <th class="py-3 px-4 text-right font-bold">Logical Reads</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-darkBorder text-xs text-gray-300">
+                                            {filteredQueries.length > 0 ? (
+                                                filteredQueries.map((q, idx) => (
+                                                    <tr key={idx} class="hover:bg-darkBg/20 transition duration-150">
+                                                        <td class="py-3.5 px-4 max-w-md md:max-w-xl">
+                                                            <div class="code-font text-[11px] bg-darkBg border border-darkBorder/40 p-2.5 rounded-lg text-blue-400 overflow-x-auto whitespace-pre-wrap leading-relaxed shadow-inner">
+                                                                {q.query_text}
+                                                            </div>
+                                                        </td>
+                                                        <td class="py-3.5 px-4 text-right font-semibold font-mono text-gray-200">
+                                                            {q.execution_count.toLocaleString()}
+                                                        </td>
+                                                        <td class="py-3.5 px-4 text-right font-semibold font-mono text-yellow-400">
+                                                            {q.cpu_time_ms.toLocaleString()}ms
+                                                        </td>
+                                                        <td class="py-3.5 px-4 text-right font-semibold font-mono text-green-400">
+                                                            {q.logical_reads.toLocaleString()}
+                                                        </td>
+                                                    </tr>
+                                                ))
+                                            ) : (
+                                                <tr>
+                                                    <td colspan="4" class="py-8 text-center text-gray-400">
+                                                        No resource intensive queries found or matching your criteria.
+                                                    </td>
+                                                </tr>
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </main>
+
+                    {/* Footer */}
+                    <footer class="bg-darkCard border-t border-darkBorder py-4 px-6 text-center text-xs text-gray-400 mt-auto">
+                        <p>© 2026 EDPM - Engine Database Performance Monitor. All metrics fetched via standard sys / dynamic management views (DMVs) asynchronously.</p>
+                    </footer>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

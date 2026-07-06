@@ -1,0 +1,32 @@
+{
+    "srv_mysql_prod_01": {
+        "id": "srv_mysql_prod_01",
+        "name": "Production MySQL Cluster",
+        "engine": "mysql",
+        "host": "127.0.0.1",
+        "port": 3306,
+        "username": "edpm_monitor",
+        "password": "mysql_secret_password",
+        "status": "ONLINE"
+    },
+    "srv_postgres_prod_01": {
+        "id": "srv_postgres_prod_01",
+        "name": "Production Postgres Primary",
+        "engine": "postgres",
+        "host": "127.0.0.1",
+        "port": 5432,
+        "username": "edpm_monitor",
+        "password": "postgres_secret_password",
+        "status": "ONLINE"
+    },
+    "srv_mssql_prod_01": {
+        "id": "srv_mssql_prod_01",
+        "name": "Production Core MS SQL",
+        "engine": "mssql",
+        "host": "127.0.0.1",
+        "port": 1433,
+        "username": "edpm_monitor",
+        "password": "mssql_secret_password",
+        "status": "ONLINE"
+    }
+}

@@ -1,1 +1,31 @@
-"The folder structure and requirements.txt are already prepared. Please read ARCHITECTURE.md and SPEC.md, install the requirements in the virtual environment, and begin implementing the backend core."
+
+You are an Expert Software Architect and Engineer. 
+
+We are building a multi-engine database monitoring tool (EDPM) in Python to monitor MySQL, PostgreSQL, and SQL Server. 
+
+Please begin development by scaffolding the project structure. Do the following:
+1. Create a core configuration manager to handle database connection details safely.
+2. Design a base/abstract 'DatabaseMonitor' class that outlines the standard metrics we want to collect (e.g., CPU, active connections, query throughput, buffer pool utilization).
+3. Implement the concrete subclasses for MySQLMonitor, PostgresMonitor, and SQLServerMonitor using standard Python drivers (like pymysql, psycopg2, and pymssql).
+4. Create a main entry point script that orchestrates polling these engines concurrently.
+
+Write clean, modular code, create the necessary requirements.txt file, and organize the files into a clean directory structure. Do not attempt to connect to live databases yet; use mock data or safe connection error handling for this initial phase.
+
+
+The folder structure and requirements.txt are already prepared. Please read ARCHITECTURE.md and SPEC.md, install the requirements in the virtual environment, and begin implementing the backend core.
+
+Let's begin the backend implementation for our EDPM tool based on the provided prompt.
+
+Our folder structure and requirements.txt are already prepared. Please follow these instructions exactly:
+
+1. READ THE SPECS: First, open and thoroughly read 'ARCHITECTURE.md' and 'SPEC.md' to understand the architecture, database configurations, and specific metric polling requirements.
+2. ENVIRONMENT SETUP: Activate the local Python virtual environment and install the dependencies from 'requirements.txt'.
+3. CORE ARCHITECTURE: 
+   - Implement the Core Configuration Manager to securely load and parse database connection profiles.
+   - Design the abstract base 'DatabaseMonitor' class defining standard telemetry hooks (active connections, throughput, etc.).
+4. ENGINE IMPLEMENTATION: 
+   - Implement 'MySQLMonitor' (using pymysql), 'PostgresMonitor' (using psycopg2), and 'SQLServerMonitor' (using pymssql).
+   - For this initial phase, include safe try/except block connection handling and graceful mock fallback data if local database engines aren't reachable, exactly as requested.
+5. CONCURRENT ENGINE: Create the main orchestrator script to poll these engines concurrently using asyncio or concurrent.futures.
+
+Please handle file generation, dependency installation, and workspace layout automatically. Proceed on auto-pilot until the core backend scaffolding is complete.
