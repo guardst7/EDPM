@@ -1,0 +1,7 @@
+{
+    "backend_host": "127.0.0.1",
+    "backend_port": 8001,
+    "allow_mock_fallback": false,
+    "frontend_host": "127.0.0.1",
+    "frontend_port": 5173
+}

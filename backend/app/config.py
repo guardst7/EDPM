@@ -1,8 +1,12 @@
 import os
 import json
 from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Define the path to the centralized configuration file
+CONFIG_FILE_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config", "settings.json")
 
 class DBProfile(BaseModel):
     """
@@ -27,12 +31,15 @@ class Settings(BaseSettings):
         extra="ignore"
     )
 
-    PORT: int = 8000
-    HOST: str = "0.0.0.0"
+    # Load from config file, allowing env var override
+    HOST: str = Field(default_factory=lambda: Settings._load_config_value("backend_host", "0.0.0.0"))
+    PORT: int = Field(default_factory=lambda: Settings._load_config_value("backend_port", 8001))
+    ALLOW_MOCK_FALLBACK: bool = Field(default_factory=lambda: Settings._load_config_value("allow_mock_fallback", False))
+
+    # Existing settings...
     DEBUG_MODE: bool = True
     STORAGE_DIRECTORY: str = "./data/metrics"
     RETENTION_DAYS: int = 7
-    ALLOW_MOCK_FALLBACK: bool = False
     SECRET_KEY: str = "change_this_to_a_secure_random_string_in_production"
 
     @property
@@ -41,6 +48,48 @@ class Settings(BaseSettings):
         Returns the absolute path to the profiles storage file.
         """
         return os.path.join(self.STORAGE_DIRECTORY, "profiles.json")
+
+    @staticmethod
+    def _load_config_value(key: str, default: Any) -> Any:
+        """Helper to load a specific setting from the config file."""
+        # First, try to load from environment variables as they take precedence
+        env_var = os.environ.get(key.upper()) # Assuming env vars are uppercase
+        if env_var is not None: 
+            # Attempt to convert to appropriate type, else fallback
+            if isinstance(default, bool):
+                return env_var.lower() == "true"
+            elif isinstance(default, int):
+                try: return int(env_var)
+                except ValueError: pass
+            return env_var
+
+        if not os.path.exists(CONFIG_FILE_PATH):
+            # Create default config file if it doesn\'t exist
+            os.makedirs(os.path.dirname(CONFIG_FILE_PATH), exist_ok=True)
+            with open(CONFIG_FILE_PATH, "w", encoding="utf-8") as f:
+                json.dump({"backend_host": "127.0.0.1", "backend_port": 8001, "allow_mock_fallback": False, "frontend_host": "127.0.0.1", "frontend_port": 5173}, f, indent=4)
+            return default
+        try:
+            with open(CONFIG_FILE_PATH, "r", encoding="utf-8") as f:
+                config_data = json.load(f)
+                return config_data.get(key, default)
+        except json.JSONDecodeError:
+            print(f"Warning: Error decoding {CONFIG_FILE_PATH}. Using default for {key}.")
+            return default
+
+    def save_config_value(self, key: str, value: Any) -> None:
+        """Helper to save a specific setting to the config file."""
+        os.makedirs(os.path.dirname(CONFIG_FILE_PATH), exist_ok=True)
+        config_data = {} 
+        if os.path.exists(CONFIG_FILE_PATH):
+            try:
+                with open(CONFIG_FILE_PATH, "r", encoding="utf-8") as f:
+                    config_data = json.load(f)
+            except json.JSONDecodeError:
+                pass # Will overwrite with new data if corrupt
+        config_data[key] = value
+        with open(CONFIG_FILE_PATH, "w", encoding="utf-8") as f:
+            json.dump(config_data, f, indent=4)
 
     def ensure_storage_dirs(self) -> None:
         """

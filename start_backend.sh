@@ -74,11 +74,8 @@ fi
 # Ensure the root directory is in the PYTHONPATH so that backend modules can be imported
 export PYTHONPATH="$SCRIPT_DIR"
 
-# If arguments are passed to this script, pass them to main.py; otherwise, default to "serve"
-ARGS="${@:-serve}"
-
-info "Launching EDPM Backend with arguments: $ARGS"
+info "Launching EDPM Backend..."
 echo "--------------------------------------------------------------------------------"
 
-# Run python backend
-python backend/app/main.py $ARGS
+# Start the FastAPI Uvicorn server
+uvicorn backend.app.main:app --host 0.0.0.0 --port 8001 --reload

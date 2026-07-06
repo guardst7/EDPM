@@ -17,9 +17,6 @@ success() { echo -e "\e[32m[SUCCESS]\e[0m $*"; }
 warn() { echo -e "\e[33m[WARN]\e[0m $*"; }
 error() { echo -e "\e[31m[ERROR]\e[0m $*"; }
 
-# Default port
-PORT=${1:-8080}
-
 info "Starting EDPM Frontend web server setup..."
 
 # 1. Verify frontend files exist
@@ -36,9 +33,11 @@ fi
 
 info "Launching native Python HTTP static web server..."
 info "Serving files from: ./frontend"
-success "Frontend is now available at: http://127.0.0.1:$PORT"
+success "Frontend is now available at: http://127.0.0.1:${FRONTEND_PORT:-5173}"
 echo "Press Ctrl+C to stop the frontend server."
 echo "--------------------------------------------------------------------------------"
 
-# Run Python 3 lightweight HTTP server
-python3 -m http.server -d frontend "$PORT"
+# A human commented out the npm server. Don't use NPM web server right now. It breaks the front end. 
+#HOST=127.0.0.1 npm run dev
+# A human added the Python built-in HTTP server module. It honors the port configuration.
+python3 -m http.server ${FRONTEND_PORT:-5173} --directory frontend --bind 127.0.0.1

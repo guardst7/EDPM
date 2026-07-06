@@ -170,6 +170,7 @@ class SQLServerMonitor(DatabaseMonitor):
                             })
                 return queries
             except Exception as e:
+                from backend.app.config import settings
                 if settings.ALLOW_MOCK_FALLBACK:
                     return self.generate_mock_expensive_queries()
                 raise e

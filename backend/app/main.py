@@ -14,7 +14,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field # Ensure Field is imported if not already
 
 # Add backend to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -248,10 +248,21 @@ async def get_system_settings():
         "retention_days": settings.RETENTION_DAYS
     }
 
+@app.get("/api/config")
+async def get_backend_config():
+    return {
+        "backend_host": settings.HOST,
+        "backend_port": settings.PORT,
+        "allow_mock_fallback": settings.ALLOW_MOCK_FALLBACK,
+        "frontend_host": settings._load_config_value("frontend_host", "127.0.0.1"), # Expose frontend host/port
+        "frontend_port": settings._load_config_value("frontend_port", 5173)
+    }
+
 @app.post("/api/settings")
 async def update_system_settings(payload: SettingsUpdate):
     """Dynamically modify runtime settings."""
     settings.ALLOW_MOCK_FALLBACK = payload.allow_mock_fallback
+    settings.save_config_value("allow_mock_fallback", payload.allow_mock_fallback) # Persist change
     return {"status": "success", "allow_mock_fallback": settings.ALLOW_MOCK_FALLBACK}
 
 

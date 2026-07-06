@@ -61,7 +61,9 @@ def test_frontend_api_endpoints_match():
         "/metrics/latest",
         "/metrics/historical",
         "/queries/expensive",
-        "/trigger-poll"
+        "/trigger-poll",
+        "/config", # Added to whitelist for the config refactor
+        "/settings" # Added to whitelist for the config refactor
     ]
     
     for endpoint in used_endpoints:

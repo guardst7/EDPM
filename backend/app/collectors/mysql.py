@@ -92,6 +92,7 @@ class MySQLMonitor(DatabaseMonitor):
 
                 return metrics
             except Exception as e:
+                from backend.app.config import settings
                 if settings.ALLOW_MOCK_FALLBACK:
                     return self.generate_mock_metrics()
                 raise e
@@ -140,10 +141,11 @@ class MySQLMonitor(DatabaseMonitor):
                             "execution_count": int(r[1]),
                             "cpu_time_ms": int(r[2]),
                             "logical_reads": int(r[3]),
-                            "query_text": r[0][:200]  # Limit query text size for storage
-                        })
+                                "query_text": r[0][:200]  # Limit query text size for storage
+                            })
                 return queries
             except Exception as e:
+                from backend.app.config import settings
                 if settings.ALLOW_MOCK_FALLBACK:
                     return self.generate_mock_expensive_queries()
                 raise e
