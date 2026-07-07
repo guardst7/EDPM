@@ -152,3 +152,43 @@ pytest backend/tests/
 # Execute tests in verbose mode
 pytest -v backend/tests/
 ```
+
+---
+
+## 7. Inspecting and Manually Clearing Collected Data
+
+To facilitate testing, verification, and database debugging, three helper Python CLI utilities are available in the backend:
+
+### A. Inspect/Show Collected Data
+
+To beautifully display the currently cached telemetry metrics and expensive queries in your terminal, run the inspector script:
+
+```bash
+python3 backend/show_data.py
+```
+
+This lists target profile configurations, database file size statistics, and presents clear tabular views of the latest metrics and expensive query lists retrieved from SQLite.
+
+### B. View Database Schema Layout
+
+To view a detailed schematic overview of all tables, columns, constraints, indexes, and raw creation DDL statements within the `edpm.db` cache, run the schema inspector:
+
+```bash
+python3 backend/show_schema.py
+```
+
+This is extremely helpful for developer troubleshooting and schema verification.
+
+### C. Clear Collected Data
+
+To clear out the mock/simulated database telemetry when transitioning to a live environment, use the dedicated clearing utility:
+
+```bash
+# Run the script with interactive confirmation
+python3 backend/clear_data.py
+
+# Skip the interactive confirmation prompt (e.g., for automated/testing environments)
+python3 backend/clear_data.py --yes
+```
+
+This utility connects to the local SQLite Cache database (`data/metrics/edpm.db`), deletes all metric history from `engine_metrics` and `expensive_queries`, and performs a `VACUUM` to minimize the SQLite database file size. Your configured connection profiles remain completely intact, ready to poll real target instances.

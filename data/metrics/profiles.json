@@ -6,7 +6,7 @@
         "host": "127.0.0.1",
         "port": 3306,
         "username": "edpm_monitor",
-        "password": "mysql_secret_password",
+        "password": "hampsterRunner2026!",
         "status": "ONLINE"
     },
     "srv_postgres_prod_01": {

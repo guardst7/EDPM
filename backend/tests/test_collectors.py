@@ -38,17 +38,22 @@ def test_mysql_mock_metrics():
     assert asyncio.run(monitor.ping()) is False
     
     # Test mock metrics generation
-    metrics = asyncio.run(monitor.collect_metrics())
-    assert "cpu_utilization" in metrics
-    assert "active_connections" in metrics
-    assert "buffer_cache_hit_ratio" in metrics
-    assert metrics["cpu_utilization"] >= 2.0
-    
-    # Test mock queries generation
-    queries = asyncio.run(monitor.collect_expensive_queries())
-    assert len(queries) > 0
-    assert "query_text" in queries[0]
-    assert queries[0]["execution_count"] > 0
+    original_fallback = settings.ALLOW_MOCK_FALLBACK
+    settings.ALLOW_MOCK_FALLBACK = True
+    try:
+        metrics = asyncio.run(monitor.collect_metrics())
+        assert "cpu_utilization" in metrics
+        assert "active_connections" in metrics
+        assert "buffer_cache_hit_ratio" in metrics
+        assert metrics["cpu_utilization"] >= 2.0
+        
+        # Test mock queries generation
+        queries = asyncio.run(monitor.collect_expensive_queries())
+        assert len(queries) > 0
+        assert "query_text" in queries[0]
+        assert queries[0]["execution_count"] > 0
+    finally:
+        settings.ALLOW_MOCK_FALLBACK = original_fallback
 
 def test_postgres_mock_metrics():
     """
@@ -69,14 +74,19 @@ def test_postgres_mock_metrics():
     assert asyncio.run(monitor.ping()) is False
     
     # Test mock metrics
-    metrics = asyncio.run(monitor.collect_metrics())
-    assert "cpu_utilization" in metrics
-    assert "active_connections" in metrics
-    assert "buffer_cache_hit_ratio" in metrics
-    
-    # Test mock queries
-    queries = asyncio.run(monitor.collect_expensive_queries())
-    assert len(queries) > 0
+    original_fallback = settings.ALLOW_MOCK_FALLBACK
+    settings.ALLOW_MOCK_FALLBACK = True
+    try:
+        metrics = asyncio.run(monitor.collect_metrics())
+        assert "cpu_utilization" in metrics
+        assert "active_connections" in metrics
+        assert "buffer_cache_hit_ratio" in metrics
+        
+        # Test mock queries
+        queries = asyncio.run(monitor.collect_expensive_queries())
+        assert len(queries) > 0
+    finally:
+        settings.ALLOW_MOCK_FALLBACK = original_fallback
 
 def test_mssql_mock_metrics():
     """
@@ -97,12 +107,17 @@ def test_mssql_mock_metrics():
     assert asyncio.run(monitor.ping()) is False
     
     # Test mock metrics
-    metrics = asyncio.run(monitor.collect_metrics())
-    assert "cpu_utilization" in metrics
-    assert "active_connections" in metrics
-    assert "buffer_cache_hit_ratio" in metrics
-    assert "page_life_expectancy" in metrics
-    
-    # Test mock queries
-    queries = asyncio.run(monitor.collect_expensive_queries())
-    assert len(queries) > 0
+    original_fallback = settings.ALLOW_MOCK_FALLBACK
+    settings.ALLOW_MOCK_FALLBACK = True
+    try:
+        metrics = asyncio.run(monitor.collect_metrics())
+        assert "cpu_utilization" in metrics
+        assert "active_connections" in metrics
+        assert "buffer_cache_hit_ratio" in metrics
+        assert "page_life_expectancy" in metrics
+        
+        # Test mock queries
+        queries = asyncio.run(monitor.collect_expensive_queries())
+        assert len(queries) > 0
+    finally:
+        settings.ALLOW_MOCK_FALLBACK = original_fallback

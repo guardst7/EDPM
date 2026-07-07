@@ -78,40 +78,21 @@ async def monitor_single(monitor: DatabaseMonitor) -> Dict[str, Any]:
         "error": None
     }
     
+    # 1. If Mock Fallback is globally enabled, immediately generate mock data and short-circuit
+    if settings.ALLOW_MOCK_FALLBACK:
+        result["status"] = "mock"
+        result["metrics"] = monitor.generate_mock_metrics()
+        result["expensive_queries"] = monitor.generate_mock_expensive_queries()
+        return result
+        
+    # 2. Mock Fallback is OFF: Strictly query the live database with zero simulated fallback
     try:
-        # Ping the database first
+        # Ping the database first to verify reachability
         is_reachable = await asyncio.wait_for(monitor.ping(), timeout=2.0)
         
         if not is_reachable:
-            if settings.ALLOW_MOCK_FALLBACK:
-                result["status"] = "mock"
-            else:
-                result["status"] = "offline"
-                result["error"] = "Database server is unreachable"
-                return result
-        else:
-            result["status"] = "live"
-        
-        # Collect metrics (with timeout)
-        metrics = await asyncio.wait_for(monitor.collect_metrics(), timeout=4.0)
-        result["metrics"] = metrics
-        
-        # Collect expensive queries (with timeout)
-        queries = await asyncio.wait_for(monitor.collect_expensive_queries(), timeout=4.0)
-        result["expensive_queries"] = queries
-        
-    except asyncio.TimeoutError:
-        error_msg = f"Timeout while monitoring '{monitor.profile.id}'"
-        logger.error(error_msg)
-        result["status"] = "error"
-        result["error"] = error_msg
-        
-        if settings.ALLOW_MOCK_FALLBACK:
-            result["status"] = "error"
-            result["metrics"] = monitor.generate_mock_metrics()
-            result["expensive_queries"] = monitor.generate_mock_expensive_queries()
-        else:
             result["status"] = "offline"
+            result["error"] = "Database server is unreachable"
             result["metrics"] = {
                 "cpu_utilization": 0.0,
                 "memory_pct": 0.0,
@@ -120,13 +101,45 @@ async def monitor_single(monitor: DatabaseMonitor) -> Dict[str, Any]:
                 "page_life_expectancy": 0
             }
             result["expensive_queries"] = []
+            return result
+            
+        result["status"] = "live"
+        
+        # Collect live metrics from target database
+        metrics = await asyncio.wait_for(monitor.collect_metrics(), timeout=4.0)
+        result["metrics"] = metrics
+        
+        # Collect live expensive queries
+        queries = await asyncio.wait_for(monitor.collect_expensive_queries(), timeout=4.0)
+        result["expensive_queries"] = queries
+        
+    except asyncio.TimeoutError:
+        error_msg = f"Timeout while monitoring '{monitor.profile.id}'"
+        logger.error(error_msg)
+        result["status"] = "offline"
+        result["error"] = error_msg
+        result["metrics"] = {
+            "cpu_utilization": 0.0,
+            "memory_pct": 0.0,
+            "active_connections": 0,
+            "buffer_cache_hit_ratio": 0.0,
+            "page_life_expectancy": 0
+        }
+        result["expensive_queries"] = []
+        
     except Exception as e:
         error_msg = f"Error monitoring '{monitor.profile.id}': {str(e)}"
         logger.error(error_msg, exc_info=True)
-        result["status"] = "error"
+        result["status"] = "offline"
         result["error"] = error_msg
-        result["metrics"] = monitor.generate_mock_metrics()
-        result["expensive_queries"] = monitor.generate_mock_expensive_queries()
+        result["metrics"] = {
+            "cpu_utilization": 0.0,
+            "memory_pct": 0.0,
+            "active_connections": 0,
+            "buffer_cache_hit_ratio": 0.0,
+            "page_life_expectancy": 0
+        }
+        result["expensive_queries"] = []
     
     return result
 
