@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     HOST: str = Field(default_factory=lambda: Settings._load_config_value("backend_host", "0.0.0.0"))
     PORT: int = Field(default_factory=lambda: Settings._load_config_value("backend_port", 8001))
     ALLOW_MOCK_FALLBACK: bool = Field(default_factory=lambda: Settings._load_config_value("allow_mock_fallback", False))
+    METRIC_FRESHNESS_THRESHOLD_SECONDS: int = Field(default_factory=lambda: Settings._load_config_value("metric_freshness_threshold_seconds", 30)) # Default to 30 seconds
 
     # Existing settings...
     DEBUG_MODE: bool = True
@@ -64,10 +65,17 @@ class Settings(BaseSettings):
             return env_var
 
         if not os.path.exists(CONFIG_FILE_PATH):
-            # Create default config file if it doesn\'t exist
+            # Create default config file if it doesn\"t exist
             os.makedirs(os.path.dirname(CONFIG_FILE_PATH), exist_ok=True)
             with open(CONFIG_FILE_PATH, "w", encoding="utf-8") as f:
-                json.dump({"backend_host": "127.0.0.1", "backend_port": 8001, "allow_mock_fallback": False, "frontend_host": "127.0.0.1", "frontend_port": 5173}, f, indent=4)
+                json.dump({
+                    "backend_host": "127.0.0.1",
+                    "backend_port": 8001,
+                    "allow_mock_fallback": False,
+                    "frontend_host": "127.0.0.1",
+                    "frontend_port": 5173,
+                    "metric_freshness_threshold_seconds": 30 # Add new default here
+                }, f, indent=4)
             return default
         try:
             with open(CONFIG_FILE_PATH, "r", encoding="utf-8") as f:

@@ -338,14 +338,20 @@
                                                         <span className="text-[10px] text-gray-400 font-mono">{item.profile.host}:{item.profile.port}</span>
                                                     </div>
                                                 </div>
-                                                <span className="flex h-2.5 w-2.5 relative">
-                                                    <span className={`animate-ping absolute inline-flex h-full w-full rounded-full ${item.status === 'live' ? 'bg-green-400' : 'bg-red-400'} opacity-75`}></span>
-                                                    <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${item.status === 'live' ? 'bg-green-500' : 'bg-red-500'}`}></span>
-                                                </span>
-                                                {item.status !== 'live' && item.status !== 'mock' && (
-                                                    <span className="ml-2 text-red-400 text-xs font-semibold">OFFLINE</span>
-                                                )}
-                                            </button>
+                                                 <span className="flex h-2.5 w-2.5 relative">
+                                                     <span className={`animate-ping absolute inline-flex h-full w-full rounded-full ${item.status === 'live' ? 'bg-green-400' : 'bg-red-400'} opacity-75`}></span>
+                                                     <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${item.status === 'live' ? 'bg-green-500' : 'bg-red-500'}`}></span>
+                                                 </span>
+                                                 {item.status === 'live' && (
+                                                     <span className="ml-2 text-green-400 text-xs font-semibold">ONLINE</span>
+                                                 )}
+                                                 {item.status === 'mock' && (
+                                                     <span className="ml-2 text-yellow-400 text-xs font-semibold">DEMO MODE</span>
+                                                 )}
+                                                 {item.status === 'offline' && (
+                                                     <span className="ml-2 text-red-400 text-xs font-semibold">OFFLINE</span>
+                                                 )}
+                                             </button>
                                         );
                                     })}
                                 </div>
@@ -437,12 +443,7 @@
                                                 <span>Telemetry Mock Data Active</span>
                                             </div>
                                         )}
-                                        {currentMetrics.status === 'offline' && (
-                                            <div className="mt-4 flex items-center space-x-1.5 text-xs text-gray-400">
-                                                <span className="inline-block w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
-                                                <span className="text-red-400 font-semibold">DATABASE OFFLINE</span>
-                                            </div>
-                                        )}
+
                                     </div>
 
                                     <div className="bg-darkCard border border-darkBorder rounded-xl p-5 relative overflow-hidden">

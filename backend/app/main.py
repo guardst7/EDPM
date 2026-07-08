@@ -193,13 +193,22 @@ async def periodic_polling_loop():
                     metrics = r.get("metrics", {})
                     queries = r.get("expensive_queries", [])
                     
-                    if metrics:
+                if metrics:
+                    try:
                         await async_save_metrics(profile_id, timestamp, metrics)
-                    if queries:
+                    except Exception as db_err:
+                        logger.error(f"Error saving metrics for profile {profile_id}: {db_err}", exc_info=True)
+                if queries:
+                    try:
                         await async_save_expensive_queries(profile_id, timestamp, queries)
+                    except Exception as db_err:
+                        logger.error(f"Error saving expensive queries for profile {profile_id}: {db_err}", exc_info=True)
                 
                 # Perform periodic purge based on settings
-                await async_purge_old_data(settings.RETENTION_DAYS)
+                try:
+                    await async_purge_old_data(settings.RETENTION_DAYS)
+                except Exception as db_err:
+                    logger.error(f"Error purging old data: {db_err}", exc_info=True)
                 
             logger.info("Background periodic poll completed.")
         except asyncio.CancelledError:
@@ -338,9 +347,10 @@ async def get_latest_metrics():
                     "memory_pct": 0.0,
                     "active_connections": 0,
                     "buffer_cache_hit_ratio": 0.0,
-                    "page_life_expectancy": 0
-                }
-            
+                "page_life_expectancy": 0
+            }
+            profile_latest["status"] = latest.get(p_id, {}).get("status", "offline") # Get status from latest metrics from DB
+
             response.append({
                 "profile": {
                     "id": p.id,
@@ -349,6 +359,7 @@ async def get_latest_metrics():
                     "host": p.host,
                     "port": p.port
                 },
+                "status": profile_latest.get("status", "offline"), # Include status
                 "metrics": {
                     "cpu_utilization": profile_latest.get("cpu_utilization", 0.0),
                     "memory_pct": profile_latest.get("memory_pct", 0.0),
@@ -450,7 +461,11 @@ def print_results(results: List[Dict[str, Any]]) -> None:
 async def main() -> None:
     """CLI Entrypoint for the EDPM monitoring tool (Performs a single CLI poll cycle)."""
     logger.info("EDPM Database Performance Monitor CLI Starting...")
-    await async_init_db()
+    try:
+        await async_init_db()
+    except Exception as e:
+        logger.critical(f"Failed to initialize database: {e}")
+        sys.exit(1) # Exit if DB can\'t be initialized
     
     try:
         profiles_dict = settings.load_profiles()
